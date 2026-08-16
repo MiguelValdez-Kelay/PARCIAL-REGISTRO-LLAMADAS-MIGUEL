@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de llamadas</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <main class="LLAMADAS">
+        <h1>Registro de llamadas</h1>
+
+        <p class="campo">
+            <label>FECHA DE LA OPERACION:</label>
+            <input id="fecha" type="date">
+        </p>
+
+        <p class="campo">
+            <label>NOMBRE DE USUARIO:</label>
+            <input id="usuario" type="text">
+        </p>
+
+        <p class="campo">
+            <label>CORREO ELECTRONICO:</label>
+            <input id="correo" type="email">
+        </p>
+
+        <p class="campo">
+            <label>NUMERO DE TELEFONO:</label>
+            <input id="telefono" type="text" value="0">
+        </p>
+
+        <p class="campo">
+            <label>DESCRIPCION DE LA LLAMADA:</label>
+            <textarea id="descripcion"></textarea>
+        </p>
+
+        <button id="guardarBtn" type="button">GUARDAR LLAMADA</button>
+        <button id="cancelarBtn" type="button" class="secundario">CANCELAR</button>
+
+        <h2>CONSULTA DE LLAMADAS</h2>
+        <div id="listaLlamadas" class="listaLlamadas"></div>
+    </main>
+
+    <script>
+        const fecha = document.getElementById('fecha');
+        const usuario = document.getElementById('usuario');
+        const correo = document.getElementById('correo');
+        const telefono = document.getElementById('telefono');
+        const descripcion = document.getElementById('descripcion');
+        const listaLlamadas = document.getElementById('listaLlamadas');
+        const guardarBtn = document.getElementById('guardarBtn');
+        const cancelarBtn = document.getElementById('cancelarBtn');
+
+        let editIndex = null;
+        let llamadas = JSON.parse(localStorage.getItem('llamadas')) || [];
+
+        function guardarEnStorage() {
+            localStorage.setItem('llamadas', JSON.stringify(llamadas));
+        }
+
+        function limpiarFormulario() {
+            fecha.value = '';
+            usuario.value = '';
+            correo.value = '';
+            telefono.value = '0';
+            descripcion.value = '';
+            editIndex = null;
+            guardarBtn.textContent = 'GUARDAR LLAMADA';
+        }
+
+        function renderLista() {
+            if (llamadas.length === 0) {
+                listaLlamadas.innerHTML = '<p class="vacio">No hay llamadas registradas.</p>';
+                return;
+            }
+
+            listaLlamadas.innerHTML = llamadas.map((llamada, index) => `
+                <div class="llamada">
+                    <div>
+                        <strong>${llamada.fecha}</strong><br>
+                        <span>${llamada.usuario}</span><br>
+                        <span>${llamada.correo}</span><br>
+                        <span>${llamada.telefono}</span>
+                    </div>
+                    <p>${llamada.descripcion}</p>
+                    <div class="acciones">
+                        <button class="editar" data-index="${index}">Modificar</button>
+                        <button class="eliminar" data-index="${index}">Eliminar</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        guardarBtn.addEventListener('click', () => {
+            const nuevaLlamada = {
+                fecha: fecha.value,
+                usuario: usuario.value,
+                correo: correo.value,
+                telefono: telefono.value,
+                descripcion: descripcion.value
+            };
+
+            if (editIndex === null) {
+                llamadas.push(nuevaLlamada);
+            } else {
+                llamadas[editIndex] = nuevaLlamada;
+            }
+
+            guardarEnStorage();
+            renderLista();
+            limpiarFormulario();
+        });
+
+        cancelarBtn.addEventListener('click', limpiarFormulario);
+
+        listaLlamadas.addEventListener('click', (e) => {
+            const index = Number(e.target.dataset.index);
+
+            if (e.target.classList.contains('editar')) {
+                const llamada = llamadas[index];
+                fecha.value = llamada.fecha;
+                usuario.value = llamada.usuario;
+                correo.value = llamada.correo;
+                telefono.value = llamada.telefono;
+                descripcion.value = llamada.descripcion;
+                editIndex = index;
+                guardarBtn.textContent = 'ACTUALIZAR LLAMADA';
+            }
+
+            if (e.target.classList.contains('eliminar')) {
+                llamadas.splice(index, 1);
+                guardarEnStorage();
+                renderLista();
+            }
+        });
+
+        renderLista();
+    </script>
+</body>
+</html>
